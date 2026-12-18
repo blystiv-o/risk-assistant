@@ -1,0 +1,100 @@
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/aa7db2fc-d07a-418a-b0e7-83965e46eac6
+
+modules:
+  jira:issuePanel:
+    - key: risk-assessment-panel
+      resource: risk-assessment-ui/main
+      resolver:
+        endpoint: risk-assessment
+      render: native
+      title: Risk assessment
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      allowMultiple: false
+
+  trigger:
+    - key: jira-issue-events
+      endpoint: jira-events
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
+        # Time Spent feeds Historical Impact; logging work does not emit an issue event.
+        - avi:jira:created:worklog
+        - avi:jira:updated:worklog
+        - avi:jira:deleted:worklog
+
+    - key: app-lifecycle-events
+      endpoint: app-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  scheduledTrigger:
+    - key: refresh-system-token
+      endpoint: system-token-refresh
+      interval: hour
+
+  endpoint:
+    - key: risk-assessment
+      remote: risk-api
+      auth:
+        appUserToken:
+          enabled: true
+
+    - key: jira-events
+      remote: aws-backend
+      route:
+        path: /v1/forge/events
+      auth:
+        appSystemToken:
+          enabled: true
+
+    - key: app-lifecycle
+      remote: aws-backend
+      route:
+        path: /v1/forge/lifecycle
+      auth:
+        appSystemToken:
+          enabled: true
+
+    - key: system-token-refresh
+      remote: aws-backend
+      route:
+        path: /v1/forge/token-refresh
+      auth:
+        appSystemToken:
+          enabled: true
+
+remotes:
+  - key: aws-backend
+    baseUrl: ${BACKEND_URL}
+    operations:
+      - storage
+      - compute
+    storage:
+      inScopeEUD: true
+
+  - key: risk-api
+    baseUrl: ${RISK_API_URL}
+    operations:
+      - compute
+
+resources:
+  - key: risk-assessment-ui
+    path: src/frontend
+    entry:
+      main: risk-assessment.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:app-system-token
+    - read:app-user-token
+
+environment:
+  variables:
+    - BACKEND_URL
+    - RISK_API_URL

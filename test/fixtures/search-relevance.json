@@ -1,0 +1,288 @@
+[
+  {
+    "key": "SCRUM-24",
+    "relation": "strong",
+    "summary": "[Confidence demo] Harden GitHub OAuth callback and account linking",
+    "description": "Context: GitHub OAuth authentication reuses the same callback controller, browser session, PKCE validation, identity linking, account lookup, rate limiting, audit logging, and token storage used by the existing social login flow.\n\nGoal: release one hardened GitHub OAuth flow that prevents every previously observed authentication defect pattern.\n\nAcceptance criteria:\n\nOAuth state is single-use, unpredictable, and bound to the initiating browser session.\n\nPKCE S256 verifier is required and validated exactly once.\n\nProvider email must be verified and existing-account ownership must be confirmed before linking.\n\nConcurrent callbacks are idempotent and cannot create duplicate users or identities.\n\nAuthentication errors are generic and cannot enumerate existing accounts.\n\nCallback and token endpoints enforce per-account and per-IP rate limits.\n\nSecurity-relevant callbacks, link attempts, and rejected states are written to audit logs.\n\nOAuth access and refresh tokens are encrypted, scoped, and revoked on unlink.\n\nRegression testing must cover state replay, PKCE bypass, unsafe linking, duplicate creation, account enumeration, rate-limit bypass, missing audit events, and insecure token persistence.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-19",
+      "SCRUM-20",
+      "SCRUM-21",
+      "SCRUM-25",
+      "SCRUM-26",
+      "SCRUM-27",
+      "SCRUM-28",
+      "SCRUM-29",
+      "SCRUM-30",
+      "SCRUM-31",
+      "SCRUM-32",
+      "SCRUM-33",
+      "SCRUM-34"
+    ]
+  },
+  {
+    "key": "SCRUM-22",
+    "relation": "strong",
+    "summary": "Extend authentication with GitHub social login",
+    "description": "Goal:\nAdd GitHub OAuth as a new social sign-in option alongside the existing Google sign-in.\n\nScope:\n\nSign in and sign up with GitHub.\n\nUse OAuth state and PKCE validation.\n\nLink to an existing account only after verified ownership confirmation.\n\nPreserve existing Google and email/password authentication.\n\nAdd rate limits and security audit events.\n\nAcceptance criteria:\n\nA user can authenticate with GitHub without creating duplicate accounts.\n\nReplayed or mismatched OAuth state is rejected.\n\nUnverified provider email is never auto-linked.\n\nAuthentication errors do not reveal whether an account exists.\n\nRisk assessment uses completed Google OAuth bugs as historical evidence.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-19",
+      "SCRUM-20",
+      "SCRUM-21",
+      "SCRUM-25",
+      "SCRUM-26",
+      "SCRUM-27",
+      "SCRUM-28",
+      "SCRUM-29",
+      "SCRUM-30",
+      "SCRUM-31"
+    ]
+  },
+  {
+    "key": "SCRUM-56",
+    "relation": "strong",
+    "summary": "Add Sign in with Apple as a social login provider",
+    "description": "Goal: add Apple as a third social sign-in provider next to Google and GitHub, reusing the shared OAuth callback controller and identity linking service.\n\nAcceptance criteria: the OAuth state parameter is single-use and a replayed callback is rejected. PKCE is required for the authorization code exchange. Apple private relay or unverified emails are never linked automatically to an existing local account; the user must confirm ownership first. Signing in twice in parallel tabs does not create a second user or a second linked identity.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-19",
+      "SCRUM-20",
+      "SCRUM-21",
+      "SCRUM-25",
+      "SCRUM-26",
+      "SCRUM-27",
+      "SCRUM-28"
+    ]
+  },
+  {
+    "key": "SCRUM-57",
+    "relation": "strong",
+    "summary": "Stop account enumeration and throttle brute force on the social login callback",
+    "description": "Security review found that the social login callback returns different error messages for existing and unknown accounts, so an attacker can check which emails are registered. The same endpoint can be called without any limit.\n\nScope: return one generic error for all failed callbacks, add per-IP and per-account rate limits to the callback and token exchange endpoints, return HTTP 429 when the limit is exceeded.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-29",
+      "SCRUM-30"
+    ]
+  },
+  {
+    "key": "SCRUM-58",
+    "relation": "strong",
+    "summary": "Encrypt stored provider tokens and rotate the session after social sign-in",
+    "description": "Access and refresh tokens received from OAuth providers are saved to the identities table as plain text. After a successful social sign-in the browser keeps the same session id it had before authentication.\n\nScope: encrypt provider tokens at rest with KMS envelope encryption, delete them on unlink, and issue a new session identifier right after the callback completes.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-32",
+      "SCRUM-33"
+    ]
+  },
+  {
+    "key": "SCRUM-59",
+    "relation": "strong",
+    "summary": "Make Stripe webhook processing idempotent for subscription renewals",
+    "description": "Context: subscription renewals are confirmed by Stripe webhooks (invoice.paid, customer.subscription.updated). Stripe can deliver the same event more than once, for example after a timeout.\n\nScope: store processed event ids, return 200 for duplicates without side effects, make the ledger insert and the subscription extension one database transaction.\n\nAcceptance criteria: replaying the same invoice.paid event does not create a second payment or a second receipt email. The handler responds within 2 seconds.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-35",
+      "SCRUM-36"
+    ]
+  },
+  {
+    "key": "SCRUM-60",
+    "relation": "strong",
+    "summary": "Rewrite CSV export for monthly and yearly reports",
+    "description": "Scope: replace manual string concatenation in the export service with a CSV library. Quote fields that contain delimiters, double quotes or line breaks. Add an option to write a UTF-8 BOM for Excel.\n\nAcceptance criteria: transaction notes and category names with commas, quotes or newlines are exported into the correct columns and the file opens correctly in Excel and Google Sheets.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-46",
+      "SCRUM-47"
+    ]
+  },
+  {
+    "key": "SCRUM-61",
+    "relation": "strong",
+    "summary": "Password reset v2: single-use and revocable reset tokens",
+    "description": "Scope: store only hashed reset tokens, mark a token as used after a successful reset, revoke all outstanding tokens when the password is changed in settings or when the user logs out of all devices.\n\nAcceptance criteria: a reset link cannot be used twice. After changing the password in settings any older reset link shows \"Link expired\".",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-51",
+      "SCRUM-52"
+    ]
+  },
+  {
+    "key": "SCRUM-62",
+    "relation": "strong",
+    "summary": "Support zero-decimal currencies in billing",
+    "description": "We are launching in Japan and Korea. Charges, refunds, invoices and the billing history must handle JPY and KRW correctly.\n\nScope: introduce a currency exponent table (ISO 4217) and use it for every conversion between display amounts and provider minor units, including partial refunds.\n\nAcceptance criteria: a 1500 JPY payment is charged and refunded as 1500 JPY; invoices for KRW show the same total as the card statement.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "High",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-37",
+      "SCRUM-38"
+    ]
+  },
+  {
+    "key": "SCRUM-63",
+    "relation": "strong",
+    "summary": "Send shared-wallet budget alerts as push notifications",
+    "description": "Today budget alerts for shared wallets are sent only by email. Add a push notification for the same event.\n\nAcceptance criteria: only current wallet members receive the alert; members removed from the wallet never get it. Each device receives exactly one push per alert, also after the app is reinstalled or the user logs in again.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": [
+      "SCRUM-41",
+      "SCRUM-42",
+      "SCRUM-43"
+    ]
+  },
+  {
+    "key": "SCRUM-18",
+    "relation": "weak",
+    "summary": "Test task",
+    "description": "Possible Root Cause\n\nProbable root cause: Observed evidence shows the query in `apps/api/src/auth/repositories/user.repository.ts` selects `id1` (`SELECT id1, name, ...`) at line 30. The repository row type, user-create query, and `apps/api/migrations/001_auth.sql` all use `id`, and the migration defines `users.id uuid PRIMARY KEY`; no evidence supports an `id1` column. The probable root cause is an application SQL identifier typo or inconsistent query projection, rather than a PostgreSQL connectivity, configuration, or migration failure. The deployed staging artifact should still be verified to contain this exact query.\n\nSuggested Investigation\n\nVerify the staging deployment/image revision contains the observed `SELECT id1` query. Validate the staging `users` schema using a read-only schema inspection; the checked migration expects `id`, not `id1`. Remediate through the normal application release process by aligning the lookup query's selected identifier with the established `users.id` schema and `UserRow.id` contract. Do not add an `id1` database column solely to satisfy this query. After deployment, test login for both an existing user and an unknown email, then monitor for further missing-column errors.\n\nRelevant Files\n\napps/api/src/auth/repositories/user.repository.ts:29 — The failing database call is made here. Its SQL on line 30 selects `id1`, the column named in the PostgreSQL error. The same file's `UserRow` interface and create query use `id`.\n\napps/api/src/auth/auth.service.ts:73 — `AuthService.login` normalizes the submitted email and calls `findByNormalizedEmail`, triggering the failing query.\n\napps/api/src/auth/auth.controller.ts:79 — The POST login controller invokes `AuthService.login`; this is the request entry point in the observed stack path.\n\napps/api/migrations/001_auth.sql:1 — Defines the `users` table. Line 2 declares `id uuid PRIMARY KEY`, and the schema contains no `id1` column.\n\napps/api/src/database/database.service.ts:16 — Submits the repository SQL unchanged through the PostgreSQL pool. Available evidence does not indicate query transformation, connection, or infrastructure failure.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-64",
+    "relation": "weak",
+    "summary": "Expire password reset links after 30 minutes",
+    "description": "Password reset links sent by email are valid for 7 days. Product wants a shorter lifetime.\n\nScope: store the expiry time with the reset token, reject expired tokens with a clear \"Link expired\" page and a button to request a new email. Email/password login only, social login is out of scope.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-65",
+    "relation": "weak",
+    "summary": "Show last login time and device on the profile page",
+    "description": "Users want to see when and from which device they last signed in.\n\nScope: record timestamp, browser and OS on every successful login (email/password and social), show the last 5 logins in Profile > Security. No changes to the authentication flow itself.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-66",
+    "relation": "weak",
+    "summary": "Add a \"Remember me\" checkbox to the email login form",
+    "description": "Add a \"Remember me\" checkbox to the email and password login form. When checked, the session cookie lifetime is 30 days instead of 12 hours. Update the login page layout and translations.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-67",
+    "relation": "weak",
+    "summary": "Redesign the subscription checkout page layout",
+    "description": "New layout for the pricing cards and the order summary on the checkout page: monthly/yearly toggle, highlighted recommended plan, updated typography and spacing.\n\nPayment processing, the provider integration and webhooks stay unchanged.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Medium",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-68",
+    "relation": "weak",
+    "summary": "Add a pie chart of expenses by category to the monthly report screen",
+    "description": "Show a pie chart with the share of each category above the monthly report table, with a legend and percentages.\n\nUse the data already returned by the report API; no changes to aggregation or export.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-69",
+    "relation": "weak",
+    "summary": "Translate notification email templates into Ukrainian",
+    "description": "Add Ukrainian versions of the budget alert, weekly summary and bill reminder email templates. Pick the language from the user profile, fall back to English.\n\nSending logic, recipients and schedules stay unchanged.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-2",
+    "relation": "none",
+    "summary": "Connect your coding agent to Jira",
+    "description": "Connect an agent to Jira to automate code changes, draft PRs, and progress work automatically.\n\nBefore setting up a coding agent, ensure you have:\n\nA Jira cloud instance with Rovo enabled.\n\nAdmin rights to install a coding app, or submit a request to your admin.\n\nAn active subscription for your chosen agent.\n\nA code repository the agent can work in.\n\nSelect your tool below to see setup steps:\n\nGo to the GitHub Copilot for Jira app on the Atlassian Marketplace.\n\nSelect Get it now, choose your site, then review and install the app (or submit a request to your admin).\n\nIf you're not automatically redirected, open the GitHub Copilot for Jira page on the GitHub Marketplace, sign in if required, and click Install.\n\nBack in Jira, go to Project settings → Apps → Manage apps.\n\nFind GitHub Copilot for Jira and select Configure.\n\nEnable the GitHub organization you want to grant access to.\n\nIn your Cursor integration settings, click Connect next to Jira.\n\nGo to the Cursor app on the Atlassian Marketplace.\n\nSelect Get it now, choose your site, then review and install the app (or submit a request to your admin).\n\nGo to Project settings → Apps → Manage apps.\n\nFind Cursor and select Configure.\n\nSelect Connect to Cursor.\n\nConnect your Jira site to your Cursor team.\n\nThe Claude for Jira coding agent requires two credentials:\n\nAn Anthropic API key for Claude Managed Agents\n\nA GitHub personal access token for your GitHub service account\n\nOnce you have these:\n\nGo to the Claude for Jira app on the Atlassian Marketplace.\n\nClick Get it now, select your site, then review and install the app (or submit a request to your admin).\n\nGo to Project settings → Apps → Manage apps.\n\nFind Claude Agent for Jira and select Configure.\n\nIn the Claude Managed Agents API Key field, paste your API key.\n\nOnce verified, click Create Agent and confirm the Claude agent appears in your Anthropic Console.\n\nIn the GitHub Personal Access Token field, paste and verify your access token.\n\nClick Save configuration.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": null,
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-70",
+    "relation": "none",
+    "summary": "Upgrade the CI pipeline to Node.js 22 and cache npm dependencies",
+    "description": "The build pipeline still runs on Node.js 18. Switch the GitHub Actions workflow to Node.js 22, enable npm cache, and make the lint and unit test jobs run in parallel to cut build time.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-71",
+    "relation": "none",
+    "summary": "Update the app icon and splash screen for the autumn release",
+    "description": "Replace the app icon and splash screen artwork in the iOS and Android projects with the autumn campaign design from Figma. Check icon sizes for all screen densities.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  },
+  {
+    "key": "SCRUM-72",
+    "relation": "none",
+    "summary": "Write an onboarding guide for new QA engineers",
+    "description": "Describe the test environments, how to get access to staging, the bug report template and the regression checklist. Publish the guide in Confluence and link it from the team page.",
+    "issueType": "Task",
+    "status": "In Progress",
+    "priority": "Low",
+    "labels": [],
+    "relevantIssueKeys": []
+  }
+]

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+coverage/
+cdk.out/
+.DS_Store
+.idea/
+.omc/state/
